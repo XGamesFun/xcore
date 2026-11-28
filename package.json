@@ -1,6 +1,6 @@
 {
   "name": "@xgamesfun/xcore",
-  "version": "0.14.1",
+  "version": "0.15.0",
   "description": "xgames.fun from the command line: bring a web game you already made, check it as xgames.fun hosts it, give it a backend and a Solana economy, and publish it at a link anyone can play.",
   "keywords": [
     "game",
@@ -85,11 +85,8 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
-    "eslint": "10.14.0",
+    "eslint": "10.15.0",
     "globals": "17.13.0",
     "prettier": "3.9.10"
-  },
-  "overrides": {
-    "minimatch": "11.0.3"
   }
 }

@@ -2,6 +2,57 @@
 
 All notable changes to `@xgamesfun/xcore` (the `xcore` command), newest first. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 0.15.0 — 2026-11-28
+
+Fixes from a review of the whole system around xcore. No price or limit changed. Republish a game to give it
+`gamesfun.js` 1.11.0.
+
+**Can change how a game or a script behaves:**
+
+- `xcore review` answers INCONCLUSIVE (exit 3) whenever something was not read or not reached: a payout it cannot
+  follow, server code that signs or loads a key, a file too large to search, or `--live` requests with no answer. Before,
+  some of these passed.
+- The consent printout's `--json` carries `confirm`, not `next`. A code works once, within 15 minutes, and only for what
+  it was printed for.
+- Extra words after a command are refused (exit 2) by adopt, check, review, publish, login, logout, files and db.
+- `xcore secret set` that only added an RPC URL's origin, and set nothing, exits 1 (`not-set`).
+- `xcore publish` refuses `.sql` files and exports among the published files, a seed split in pieces or written as
+  base64 under a key's name, and a mainnet economy that still pays through the test voucher key or names the other
+  cluster's program.
+- `xcore coin launch` and `coin drop` in a folder whose economy is on mainnet ask for `--cluster`.
+
+**Fixed**
+
+- **A signed-in player's save is no longer overwritten on xgames.fun's play page.** `gamesfun.js` 1.11.0:
+  `GamesFun.ready` waits for the play page's first sign-in answer, and a save made at boot waits for it, so a
+  signed-in player is never read as a guest. CLIENT.md's carry-over recipe moves a guest save only into an empty key.
+- `guest.put` answers `no-storage` when the browser does not keep the save, and `GamesFun.saves.guest.kept()` says
+  whether it will.
+- `GamesFun.signIn({stay: true})` tells the play page, which signs in through a window without restarting the game.
+- Inside a post on X, `GamesFun.ready` no longer waits 1.5 s for a play page that is not there.
+- A published page no longer asks for `/platform/v1/signin/v1.js`, which xgames.fun does not serve.
+- A room whose owner lowers `ROOM.messageBytes` keeps every frame within it.
+- `xcore check` no longer passes a game that threw on the first tap. A stock Godot 4 web export no longer fails on
+  focus at load, and an export older than its project is a warning.
+- `xcore publish` creates no game when the account read fails, says when a version was kept but not put live, refuses
+  an answer that is not JSON in words, makes the share card only from a passing check of the same files, prints the
+  database warning, and stops cleanly on Ctrl-C (exit 130), as `card` does.
+- `xcore plan` and the docs say a card plan renews monthly, with overage on the card invoice up to the cap. Each
+  plan's database size is stated.
+- One refusal for a folder whose game is not published, with the folder as typed in every next step. `--dir` works
+  where the docs say.
+- `xcore loot mcp` lists the names its tools answer to. `xcore connect` tells Codex what it skipped and takes
+  `--remove`. The skill's links point at this release.
+- `xcore loot approve --mint-key <token>=<file>` no longer crashes with `spawn … ENOENT`.
+- `xcore dev` serves `/play/`, which frames the game as xgames.fun's play page does, and says that a build is made
+  once.
+- `xcore files list --after <path>` pages, and `files get` keeps downloads under `.gamesfun/downloads/`.
+- `xcore db query` reads `WITH … SELECT` as a read.
+- A folder reached through a link (macOS's `/private/var`) is the same folder.
+
+**Release:** three jobs. Only the last holds npm's publish right. It installs nothing, runs no scripts, and refuses a
+tag that is not on `main`.
+
 ## 0.14.1 — 2026-11-28
 
 xgames.fun now runs game databases and project files for every game (they were switched off on the hosting side). Nothing changes in xcore for them: `xcore publish` creates a game's database, and `xcore files … --live` works, as soon as xgames.fun lists them.
