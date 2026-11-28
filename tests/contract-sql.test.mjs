@@ -31,12 +31,10 @@ test('a trigger is one statement when triggers are taken', () => {
 });
 
 const STUDIO = path.join(ROOT, '..', 'games.fun', 'creator-studio', 'lib', 'game-database.mjs');
-test(
-  "the same answers as xgames.fun's own copy",
-  { skip: existsSync(STUDIO) ? false : 'no games.fun checkout beside this one' },
-  async () => {
+// only where a games.fun checkout sits beside this one (CI has none: the fixture above holds the same answers there)
+if (existsSync(STUDIO))
+  test("the same answers as xgames.fun's own copy", async () => {
     const studio = await import(pathToFileURL(STUDIO).href).catch(() => null);
     if (!studio?.afterWith) return;
     for (const [sql] of CASES) assert.equal(afterWith(sql), studio.afterWith(sql), sql);
-  },
-);
+  });
