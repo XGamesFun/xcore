@@ -1399,7 +1399,10 @@ test(
       info.tables.find(x => x.name === 'gf_docs'),
       { name: 'gf_docs', rows: 1 },
     );
-    await assert.rejects(dbQuery(dir, 'INSERT INTO players (id) VALUES (?)', { params: ['p1'] }), /may only read/);
+    await assert.rejects(
+      dbQuery(dir, 'INSERT INTO players (id) VALUES (?)', { params: ['p1'] }),
+      /a query only reads unless it says so: add --write/,
+    );
     await dbQuery(dir, 'INSERT INTO players (id) VALUES (?)', { params: ['p1'], write: true });
     assert.deepEqual((await dbQuery(dir, 'SELECT id, gold FROM players')).results, [{ id: 'p1', gold: 0 }]);
     const dump = await dbExport(dir);

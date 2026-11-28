@@ -205,7 +205,13 @@ test('connect --remove takes out the skill it copied, and what loot connect adde
   const { runAgent } = agents(['claude', 'codex']);
   await connectAgents({ run: runAgent, cwd: project });
   // a dry run removes nothing
-  let r = await connectAgents({ run: runAgent, cwd: project, remove: true, dryRun: true });
+  let r = await connectAgents({
+    run: runAgent,
+    cwd: project,
+    remove: true,
+    dryRun: true,
+    present: bin => ['claude', 'codex'].includes(bin),
+  });
   assert.equal(r.agents.find(a => a.agent === 'claude').skill.action, 'would-remove');
   assert.ok(existsSync(path.join(project, '.claude', 'skills', 'bring-your-own-game')));
   r = await connectAgents({ run: runAgent, cwd: project, remove: true });
