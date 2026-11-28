@@ -146,7 +146,12 @@ try {
   failed.push(e.message);
   console.error(`✖ ${e.message}`);
 } finally {
-  rmSync(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  // Windows can hold a file the installed package's processes just used: a folder left in the temp folder is no failure
+  try {
+    rmSync(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  } catch (e) {
+    console.log(`(left ${work}: ${e.code ?? e.message})`);
+  }
 }
 
 if (shasum && process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `shasum=${shasum}\n`);

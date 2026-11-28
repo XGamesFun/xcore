@@ -15,6 +15,8 @@ import { BIN, run, tempDir } from './helpers.mjs';
 
 const browser = findChrome() ?? ((await playwrightChromium()).installed ? true : null);
 const skip = browser ? false : 'no Chrome, Edge or Chromium here';
+// Ctrl-C is sent as SIGINT, which Windows cannot send to another process
+const ctrlC = process.platform === 'win32' ? 'no SIGINT to another process on Windows' : skip;
 
 /** A game of one page: `body` in its index.html, brought as plain static files. → its folder */
 async function page(tmp, name, body, head = '') {
@@ -215,7 +217,7 @@ test('the autoloads an export has nothing of; an export whose list of files is n
 
 test(
   'Ctrl-C during a check: "stopped", nothing recorded, no FAIL line for a page that did not fail',
-  { skip, timeout: 120_000 },
+  { skip: ctrlC, timeout: 120_000 },
   async t => {
     const tmp = await tempDir();
     t.after(tmp.cleanup);
@@ -264,7 +266,7 @@ async function interrupted(args, ready, env = {}) {
 
 test(
   'Ctrl-C during publish --check --verify and during card: "stopped", and no half-made record or picture',
-  { skip, timeout: 120_000 },
+  { skip: ctrlC, timeout: 120_000 },
   async t => {
     const tmp = await tempDir();
     t.after(tmp.cleanup);

@@ -96,7 +96,11 @@ test('a page file bigger than 8 MB is searched whole: a seed past its first 8 MB
 
 test(
   'a server or page file that cannot be opened is a part not read: INCONCLUSIVE, never a crash with FAIL’s exit code',
-  { skip: asRoot && 'root reads mode-000 files' },
+  {
+    skip:
+      (asRoot && 'root reads mode-000 files') ||
+      (process.platform === 'win32' && 'Windows reads a mode-000 file: no file here can be made unreadable this way'),
+  },
   async t => {
     const tmp = await tempDir();
     const dir = await sample(tmp, 'bounded');

@@ -143,21 +143,25 @@ test('every command that needs the published game refuses an unpublished folder 
   const { gameSite } = await import('../lib/publish/site.mjs');
   const here = process.cwd();
   process.chdir(cwd);
-  t.after(() => process.chdir(here));
-  for (const [what, call, then] of [
-    ['files', () => filesList(dir, { ...opts, live: true }), ', then put its files'],
-    ['db', () => liveGameId(dir, origin), ', then use its database there'],
-    ['data export', () => exportData(dir, opts), ', then export its players’ data'],
-    ['secret', () => listSecrets(dir, opts), ', then set its secrets (its server/ reads them)'],
-    ['plan', () => gamePlan(dir, opts), / plan$/],
-    ['embed and domain', () => gameSite(dir, opts), ''],
-  ])
-    await assert.rejects(call, e => {
-      assert.equal(e.code, 'not-published', what);
-      assert.match(e.next, / publish nx$/, what);
-      assert.ok(e.message.startsWith(`this folder's game is not on ${origin} yet: publish it first (`), what);
-      if (then instanceof RegExp) assert.match(e.message, then, what);
-      else assert.ok(e.message.endsWith(` publish nx)${then}`), `${what}: ${e.message}`);
-      return true;
-    });
+  // back out of the folder before the test's own cleanup removes it (Windows cannot remove the folder a process is in)
+  try {
+    for (const [what, call, then] of [
+      ['files', () => filesList(dir, { ...opts, live: true }), ', then put its files'],
+      ['db', () => liveGameId(dir, origin), ', then use its database there'],
+      ['data export', () => exportData(dir, opts), ', then export its players’ data'],
+      ['secret', () => listSecrets(dir, opts), ', then set its secrets (its server/ reads them)'],
+      ['plan', () => gamePlan(dir, opts), / plan$/],
+      ['embed and domain', () => gameSite(dir, opts), ''],
+    ])
+      await assert.rejects(call, e => {
+        assert.equal(e.code, 'not-published', what);
+        assert.match(e.next, / publish nx$/, what);
+        assert.ok(e.message.startsWith(`this folder's game is not on ${origin} yet: publish it first (`), what);
+        if (then instanceof RegExp) assert.match(e.message, then, what);
+        else assert.ok(e.message.endsWith(` publish nx)${then}`), `${what}: ${e.message}`);
+        return true;
+      });
+  } finally {
+    process.chdir(here);
+  }
 });
