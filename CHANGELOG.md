@@ -2,6 +2,11 @@
 
 All notable changes to `@xgamesfun/xcore` (the `xcore` command), newest first. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 0.15.1 — 2026-11-29
+
+- Aligned `lib/play-policy.mjs` `connectOrigin` hostname validation (`/^[a-z0-9.-]+$/`) and restricted `Cross-Origin-Resource-Policy: cross-origin` to isolated HTML responses to match production edge policy.
+- Updated `@xgamesfun/solana` to `0.29.14` (−108 KB stripped IDL docs, MCP HTTP batch cap, `./client/cluster` export, and edge-runtime compatibility).
+
 ## 0.15.0 — 2026-11-28
 
 Fixes from a review of the whole system around xcore. No price or limit changed. Republish a game to give it
