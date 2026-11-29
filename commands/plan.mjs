@@ -75,6 +75,7 @@ export default {
       };
       const verbose = Boolean(values.verbose);
       if (values.all) {
+        if (positionals.length || values.dir) throw new UsageError(`--all takes no game folder\n\n${usage}`);
         const r = await accountPlan().catch(plain);
         if (out) out(r);
         else console.log(describeAccount(r, { verbose }));

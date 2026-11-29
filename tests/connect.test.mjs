@@ -234,3 +234,48 @@ test('connect --remove takes out the skill it copied, and what loot connect adde
   // extra words are a usage mistake
   assert.equal(run(['connect', 'extra'], { cwd: tmp.dir }).status, 2);
 });
+
+test('connect registers xcore MCP server in Claude Code and --mcp-json merges/removes .mcp.json cleanly', async t => {
+  const tmp = await tempDir();
+  t.after(tmp.cleanup);
+  const home = path.join(tmp.dir, 'home');
+  const project = path.join(tmp.dir, 'project');
+  await mkdir(home, { recursive: true });
+  await mkdir(project, { recursive: true });
+  homeIn(t, home);
+  const { connectAgents } = await import('../commands/connect.mjs');
+  const { runAgent, calls } = agents(['claude']);
+
+  // Claude Code gets both xcore and xsolana MCP servers registered
+  const r = await connectAgents({ run: runAgent, cwd: project });
+  assert.equal(r.ok, true);
+  assert.ok(
+    calls.some(c =>
+      /^claude mcp add --transport stdio --scope project xcore -- .*@xgamesfun\/xcore@[\d.]+ mcp$/.test(c),
+    ),
+    calls.join('\n'),
+  );
+
+  // --mcp-json writes/merges .mcp.json while keeping user's own MCP servers, even with no CLI agents installed
+  await writeFile(
+    path.join(project, '.mcp.json'),
+    JSON.stringify({ mcpServers: { custom: { command: 'node', args: ['my-mcp.js'] } } }),
+  );
+  const none = agents([]);
+  const withJson = await connectAgents({ run: none.runAgent, cwd: project, mcpJson: true });
+  assert.equal(withJson.ok, true);
+  assert.equal(withJson.mcpJson.action, 'updated');
+  const doc = JSON.parse(await readFile(path.join(project, '.mcp.json'), 'utf8'));
+  assert.ok(doc.mcpServers.custom, 'existing user server preserved');
+  assert.ok(doc.mcpServers.xcore);
+  assert.ok(doc.mcpServers.xsolana);
+
+  // --mcp-json --remove removes xcore and xsolana while keeping custom
+  const removed = await connectAgents({ run: none.runAgent, cwd: project, mcpJson: true, remove: true });
+  assert.equal(removed.ok, true);
+  assert.equal(removed.mcpJson.action, 'removed');
+  const after = JSON.parse(await readFile(path.join(project, '.mcp.json'), 'utf8'));
+  assert.ok(after.mcpServers.custom);
+  assert.equal(after.mcpServers.xcore, undefined);
+  assert.equal(after.mcpServers.xsolana, undefined);
+});

@@ -87,6 +87,13 @@ public class GamesFun : MonoBehaviour
     }
     public static Task<string> SignOut() => Call("signOut", "[]");
 
+    /// <summary>Full screen, from a button tap: on true, false, or null (toggle). → {"data":{"on":bool,"how":…},…}</summary>
+    public static Task<string> Fullscreen(bool? on = null) =>
+        Call("fullscreen", on.HasValue ? "[" + (on.Value ? "true" : "false") + "]" : "[]");
+
+    /// <summary>Remote live settings from your xgames.fun console (Live tab): {announcement, config, version, maintenance}.</summary>
+    public static Task<string> LiveGet() => Call("live.get", "[]");
+
     public static Task<string> SavesGet(string key) => Call("saves.get", "[" + Str(key) + "]");
     /// <summary>valueJson: any JSON text ("{\"level\":3}", "42", "\"text\"").</summary>
     public static Task<string> SavesPut(string key, string valueJson) => Call("saves.put", "[" + Str(key) + "," + valueJson + "]");
@@ -97,12 +104,26 @@ public class GamesFun : MonoBehaviour
     public static Task<string> SavesGuestGet(string key) => Call("saves.guest.get", "[" + Str(key) + "]");
     public static Task<string> SavesGuestMove(string key) => Call("saves.guest.move", "[" + Str(key) + "]");
     public static Task<string> SavesGuestDelete(string key) => Call("saves.guest.delete", "[" + Str(key) + "]");
+    /// <summary>False when this browser does not keep localStorage (guest saves answer code "no-storage").</summary>
+    public static async Task<bool> SavesGuestKept()
+    {
+#if UNITY_WEBGL && !UNITY_EDITOR
+        return (await Call("saves.guest.kept", "[]")) == "true";
+#else
+        await Task.Yield();
+        return false;
+#endif
+    }
 
     /// <summary>order: "high" (default) or "low" (a time).</summary>
-    public static Task<string> ScoresSubmit(string board, double score, string name = null, string order = null) =>
-        Call("scores.submit", "[" + Str(board) + "," + score.ToString("R", CultureInfo.InvariantCulture) + ",{"
+    public static Task<string> ScoresSubmit(string board, double score, string name = null, string order = null)
+    {
+        if (double.IsNaN(score) || double.IsInfinity(score))
+            return Task.FromResult("{\"data\":null,\"error\":\"Score must be a finite number.\",\"status\":0}");
+        return Call("scores.submit", "[" + Str(board) + "," + score.ToString("R", CultureInfo.InvariantCulture) + ",{"
             + (name != null ? "\"name\":" + Str(name) + (order != null ? "," : "") : "")
             + (order != null ? "\"order\":" + Str(order) : "") + "}]");
+    }
     public static Task<string> ScoresTop(string board, int limit = 10, int offset = 0) =>
         Call("scores.top", "[" + Str(board) + ",{\"limit\":" + limit + ",\"offset\":" + offset + "}]");
     public static Task<string> ScoresMine(string board) => Call("scores.mine", "[" + Str(board) + "]");
@@ -138,6 +159,25 @@ public class GamesFun : MonoBehaviour
     /// ("\"skin-red\", {\"listing\": …}").</summary>
     public static Task<string> LootCall(string method, string argsJson = "") =>
         Call("loot.call", "[" + Str(method) + (string.IsNullOrEmpty(argsJson) ? "" : "," + argsJson) + "]");
+
+    /// <summary>Call when showing a Claim button so the play page prepares wallet handoff links once per page load.</summary>
+    public static Task<string> WalletNeeded() => Call("walletNeeded", "[]");
+    /// <summary>True when no browser wallet is present and OpenWallet can hand off to a mobile wallet app; false when a wallet is present (or outside WebGL); null if not yet known.</summary>
+    public static async Task<bool?> CanOpenWallet()
+    {
+#if UNITY_WEBGL && !UNITY_EDITOR
+        var r = await Call("canOpenWallet", "[]");
+        if (r == "true") return true;
+        if (r == "false") return false;
+        return null;
+#else
+        await Task.Yield();
+        return false;
+#endif
+    }
+    /// <summary>Open the game inside a wallet app ("phantom", "solflare", or "browser") from a button tap.</summary>
+    public static Task<string> OpenWallet(string wallet = "phantom", string optsJson = null) =>
+        Call("openWallet", "[" + Str(wallet) + (optsJson != null ? "," + optsJson : "") + "]");
 
     /// <summary>A call to the game's own server (server/), signed in. initJson as fetch's: {"method":"POST","body":{…}}.</summary>
     public static Task<string> Api(string path, string initJson = "{}") => Call("api", "[" + Str(path) + "," + initJson + "]");

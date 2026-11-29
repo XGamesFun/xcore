@@ -2,7 +2,7 @@
 
 `xcore --help` lists the commands. Use `xcore <command> --help` for options.
 
-Run a command without installing it, as `npx -y @xgamesfun/xcore@0.15.1 <command>`. Or install it once with
+Run a command without installing it, as `npx -y @xgamesfun/xcore@0.16.0 <command>`. Or install it once with
 `npm i -g @xgamesfun/xcore` and run `xcore <command>`.
 
 The unscoped `xcore` package on npm is a different package. Always use `@xgamesfun/xcore`.
@@ -470,7 +470,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 24 }
-      - run: npx -y @xgamesfun/xcore@0.15.1 publish ./my-game
+      - run: npx -y @xgamesfun/xcore@0.16.0 publish ./my-game
 ```
 
 Commit the game's preview picture (`assets/card.jpg`, made once with `xcore card`). A publish without one stops, in a
@@ -515,8 +515,10 @@ Publish goes on for these, with a warning and the fix:
 
 ### `xcore card <folder>`
 
-This makes a picture. It serves the game as the page check does, opens it in Chrome at 960×960, waits 4 seconds
-(`--wait <seconds>`), and saves a JPEG.
+This makes a picture (`assets/card.jpg`, 960×960) and also writes a 1200×628 wide card preview to
+`.gamesfun/card-wide.png` (never published) so you can inspect how the link card looks when shared on X or in chat.
+It serves the game as the page check does, opens it in Chrome at 960×960, waits 4 seconds (`--wait <seconds>`), and
+saves a JPEG.
 
 - `--tap` taps the middle once first (for a game that starts on a tap).
 - `--path <page?query>` opens another page of the game.
@@ -541,7 +543,7 @@ Open the picture and look at it before you publish.
 - With no picture and no screenshot (run `xcore check` first), or with a picture xgames.fun cannot draw, `xcore publish`
   stops before anything is uploaded, says what is wrong, and names the ways forward. With `--json`: `"code": "card"`, `"card"` (what it found) and `"next"` (the
   command that fixes it).
-- `--draft`, `--status` and `--check` do not stop for it. `--check --json` reports it in `card` and `cardWarnings`.
+- `--draft`, `--status` and `--check` (with optional `--no-build`) do not stop for it. `--check --json` reports it in `card` and `cardWarnings`.
 - `xcore publish --no-card` publishes without a picture (the link shows the plain card). `"card": false` in
   `gamesfun.json` makes that permanent, so the game is not asked again.
 - After a publish with a picture, xcore prints the card's address, `https://xgames.fun/play/<slug>/card.png`. A link
@@ -549,16 +551,37 @@ Open the picture and look at it before you publish.
 - The card belongs to the game's link, `https://xgames.fun/play/<slug>`: a tap on it opens the play page, not the
   game's own host ([where players land](HOSTING.md#inside-the-play-page)).
 
+## mcp
+
+`xcore mcp` runs xcore's built-in Model Context Protocol (MCP) server over stdio (newline-delimited JSON-RPC 2.0, zero
+extra dependencies) so any MCP-compatible AI agent (Claude Code, Claude Desktop, Cursor, Windsurf, VS Code, Cline,
+Codex, OpenCode, Antigravity) can host and manage games on xgames.fun directly.
+
+Tools exposed: `xcore_guide`, `xcore_init`, `xcore_adopt`, `xcore_add`, `xcore_backend_custom`, `xcore_status`,
+`xcore_check`, `xcore_card`, `xcore_review`, `xcore_publish`, `xcore_plan`, `xcore_db`, `xcore_files`, `xcore_domain`,
+`xcore_embed`, and `xcore_secrets`. Irreversible operations (first publish of a folder, live database writes, live file
+overwrites or deletions) return `planned: true` with an 8-character `confirmCode` so the agent must get explicit human
+approval before executing.
+
+- `xcore mcp --print-config` prints ready-to-paste `mcpServers` JSON for `.mcp.json`, Cursor, Claude Desktop, Windsurf,
+  or any MCP client. Add `--with-solana` to include the `xsolana` MCP server alongside `xcore`.
+- `xcore mcp --tools` (or `--tools --json`) lists every tool the server exposes and exits.
+
 ## connect
 
 For use with a coding agent, the skill in `skills/bring-your-own-game/` walks through the same steps. `xcore connect`:
 
 - copies the skill into Claude Code's and Codex's skills;
+- registers the `xcore` MCP server (`xcore_*` hosting & backend tools) in Claude Code (and Codex at `--scope user`);
 - adds the economy's tools, as `xcore loot connect` does (the `xsolana_*` MCP tools and the `xsolana-economy` skill);
 - prints a few lines for a project's AGENTS.md (it never writes AGENTS.md or CLAUDE.md).
 
-`xcore connect --remove` takes out what it added, at the same scope. After upgrading xcore, run `xcore connect` again
-([UPGRADING.md](UPGRADING.md)).
+`xcore connect --mcp-json` writes or merges `xcore` and `xsolana` into `.mcp.json` in the current folder so Cursor,
+Windsurf, VS Code, Cline, Claude Code, and other MCP hosts pick them up automatically (even when `claude` or `codex`
+CLIs are not installed).
+
+`xcore connect --remove` takes out what it added, at the same scope (including `.mcp.json` entries when combined with
+`--mcp-json`). After upgrading xcore, run `xcore connect` again ([UPGRADING.md](UPGRADING.md)).
 
 By default it does this for the folder it runs in only: the skills go in that folder's `.claude/skills/` and
 `.agents/skills/`, and Claude Code registers the tools for that project. `xcore connect --scope user` does it for every
@@ -589,7 +612,7 @@ Some include a `state` and the next command in `next`.
 - `login --status --json` and `publish --status --json` give the sign-in's `state`: `signed-in`, `signed-out`,
   `expired`, or `unreadable` (the token is kept where this session cannot read it, such as the Secret Service over
   SSH).
-- `publish --status --json` also gives the game's `link`: `never`, `started`, `public`, `draft`, or
+- `publish --status --json` also gives the game's `link`: `never`, `started`, `kept`, `public`, `draft`, or
   `draft-over-public`.
 - `adopt --json` gives `state` (`refused`, `fix`, `ready`) and `next`.
 - `secret set XSOLANA_RPC_URL` (or `LOOT_RPC_URL`) whose origin `backend.json` did not list adds the origin and sets

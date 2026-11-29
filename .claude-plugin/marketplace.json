@@ -1,0 +1,21 @@
+{
+  "name": "xgamesfun",
+  "owner": {
+    "name": "xgames.fun",
+    "url": "https://xgames.fun"
+  },
+  "metadata": {
+    "description": "Official xgames.fun plugins for building and hosting web games with zero backend setup."
+  },
+  "plugins": [
+    {
+      "name": "xcore",
+      "source": "./",
+      "description": "Host web games on xgames.fun with built-in sign-in, cloud saves, leaderboards, SQLite database, real-time multiplayer rooms, and optional Solana economies.",
+      "version": "0.16.0",
+      "homepage": "https://xgames.fun/xcore",
+      "repository": "https://github.com/XGamesFun/xcore",
+      "license": "MIT"
+    }
+  ]
+}

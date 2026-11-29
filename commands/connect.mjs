@@ -4,7 +4,9 @@
 // project folder it runs in only (`--scope project`: the agents' skills folders in it, .claude/skills and
 // .agents/skills); `--scope user` for every project of this user. The folders are the solana kit's (its AGENTS table),
 // and the tools are registered through each agent's own commands. AGENTS.md and CLAUDE.md are never written.
+import { existsSync } from 'node:fs';
 import { cp, mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { guard, parse, printJson, tooMany, UsageError } from '../lib/cli.mjs';
@@ -12,6 +14,16 @@ import { NO_SOLANA, solanaRoot } from '../lib/economy.mjs';
 import { CMD } from '../lib/command.mjs';
 import { ownWords } from './loot.mjs';
 import { onPath } from '../lib/browser.mjs';
+import { mcpConfig } from '../lib/mcp/server.mjs';
+
+const require = createRequire(import.meta.url);
+function solanaPkgVersion() {
+  try {
+    return require('@xgamesfun/solana/package.json').version;
+  } catch {
+    return null;
+  }
+}
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const VERSION = JSON.parse(await readFile(path.join(ROOT, 'package.json'), 'utf8')).version;
@@ -39,24 +51,29 @@ async function copySkill(dir) {
   }
 }
 
-const usage = `Usage: xcore connect [--scope project|user] [--remove] [--dry-run] [--json]
+const usage = `Usage: xcore connect [--scope project|user] [--mcp-json] [--remove] [--dry-run] [--json]
 
-Set up the coding agents on this machine (Claude Code, Codex) to bring games to xgames.fun.
+Set up AI coding agents (Claude Code, Codex, Cursor, Windsurf, VS Code, Cline, Antigravity) to build and host games on xgames.fun.
 
-It copies xcore's bring-your-own-game skill into each agent's skills folder, and does everything ${CMD} loot connect
-does (adds the xsolana tools and the xsolana-economy skill). By default this is for the current project folder only:
-the skills go in its .claude/skills and .agents/skills. It then prints a few lines you can paste into the project's
-AGENTS.md or CLAUDE.md; it never writes those files. A skills folder with the same name that is not xcore's is left
-unchanged. Codex adds MCP servers only for every project of the user: at --scope project it gets both skills, and its
-tools wait for --scope user.
+It copies xcore's bring-your-own-game skill into each agent's skills folder, registers the xcore MCP server
+(xcore_* hosting & backend tools), and does everything ${CMD} loot connect does (adds the xsolana MCP tools and the
+xsolana-economy skill). By default this is for the current project folder only: the skills go in its .claude/skills
+and .agents/skills. It then prints a few lines you can paste into the project's AGENTS.md or CLAUDE.md; it never writes
+those files. A skills folder with the same name that is not xcore's is left unchanged. Codex adds MCP servers only for
+every project of the user: at --scope project it gets both skills, and its MCP tools wait for --scope user.
 
-After upgrading xcore, run it again: the skills are replaced with the new release's, and the lines it prints name the
-new version (update them where you pasted them). --remove takes out what it added, at that scope.
+With --mcp-json, xcore also writes (or merges into) .mcp.json in the current folder with both the xcore and xsolana MCP
+servers so Cursor, Windsurf, VS Code, Cline, Claude Code, and other MCP hosts pick them up automatically — even if
+claude or codex CLIs are not installed.
+
+After upgrading xcore, run it again: the skills and MCP configs are updated to the new release, and the lines it prints
+name the new version (update them where you pasted them). --remove takes out what it added, at that scope.
 
 Options:
   --scope project   the current folder only (the default)
   --scope user      every project of this user (~/.claude/skills, ~/.agents/skills, and the user's MCP settings)
-  --remove          remove xcore's skill and what ${CMD} loot connect added (the xsolana tools and skill)
+  --mcp-json        write or update .mcp.json in the current folder (for Cursor, Windsurf, VS Code, Claude Code, etc.)
+  --remove          remove xcore's skill, xcore MCP server, and what ${CMD} loot connect added (and remove them from .mcp.json with --mcp-json)
   --dry-run         show what it would copy and the commands it would run, without changing anything
   --json            print the result as JSON`;
 
@@ -108,13 +125,62 @@ function dryRunner(present) {
   return async (bin, args) => ({ code: args[0] === '--version' && present(bin) ? 0 : 1, out: '' });
 }
 
+/** Command and args used to launch xcore's stdio MCP server (cmd /c shim on Windows). */
+function xcoreMcpCommand(platform = process.platform) {
+  const npx = ['-y', `@xgamesfun/xcore@${VERSION}`, 'mcp'];
+  return platform === 'win32' ? { command: 'cmd', args: ['/c', 'npx', ...npx] } : { command: 'npx', args: npx };
+}
+
+/** Add or remove xcore and xsolana entries in `<cwd>/.mcp.json` without disturbing any other MCP servers. */
+export async function syncMcpJson({ cwd = process.cwd(), dryRun = false, remove = false } = {}) {
+  const file = path.join(cwd, '.mcp.json');
+  let doc = {};
+  if (existsSync(file)) {
+    let parsed;
+    try {
+      parsed = JSON.parse(await readFile(file, 'utf8'));
+    } catch {
+      throw Object.assign(new Error(`${file} is not valid JSON; fix it before running ${CMD} connect --mcp-json.`), {
+        code: 'not-json',
+      });
+    }
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      throw Object.assign(new Error(`${file} must be a JSON object.`), { code: 'not-json' });
+    }
+    doc = parsed;
+  }
+  const existing =
+    doc.mcpServers && typeof doc.mcpServers === 'object' && !Array.isArray(doc.mcpServers) ? { ...doc.mcpServers } : {};
+  if (remove) {
+    const had = 'xcore' in existing || 'xsolana' in existing;
+    if (!had) return { file, action: 'none' };
+    delete existing.xcore;
+    delete existing.xsolana;
+    if (dryRun) return { file, action: 'would-remove' };
+    if (Object.keys(existing).length === 0 && Object.keys(doc).every(k => k === 'mcpServers')) {
+      await rm(file, { force: true });
+    } else {
+      await writeFile(file, JSON.stringify({ ...doc, mcpServers: existing }, null, 2) + '\n');
+    }
+    return { file, action: 'removed' };
+  }
+  const desired = mcpConfig({ withSolana: true, version: VERSION, solanaVersion: solanaPkgVersion() }).mcpServers;
+  const action = existsSync(file) ? (dryRun ? 'would-update' : 'updated') : dryRun ? 'would-write' : 'written';
+  if (!dryRun) {
+    await writeFile(file, JSON.stringify({ ...doc, mcpServers: { ...existing, ...desired } }, null, 2) + '\n');
+  }
+  return { file, action, servers: Object.keys(desired) };
+}
+
 export async function connectAgents({
   dryRun = false,
   remove = false,
+  mcpJson = false,
   scope = 'project',
   run,
   cwd = process.cwd(),
   env = process.env,
+  platform = process.platform,
   present = bin => Boolean(onPath(bin, { env })),
 } = {}) {
   const kit = await solanaConnect(env);
@@ -124,6 +190,8 @@ export async function connectAgents({
   if (dryRun) run = dryRunner(present);
   run ??= kit.runAgent;
   const agents = [];
+  const xcoreCmd = xcoreMcpCommand(platform);
+  const mcpLines = [];
   for (const [id, a] of Object.entries(kit.AGENTS)) {
     if ((await run(a.bin, ['--version'])).code !== 0) {
       agents.push({ agent: id, name: a.name, found: false });
@@ -154,8 +222,32 @@ export async function connectAgents({
       if (there === 'ours') await rm(dir, { recursive: true, force: true });
       await copySkill(dir);
     }
-    agents.push({ agent: id, name: a.name, found: true, skill: { dir, action } });
+    let xcoreMcp = { action: 'skipped' };
+    if (a.scopes.includes(scope)) {
+      const addArgs =
+        id === 'claude'
+          ? ['mcp', 'add', '--transport', 'stdio', '--scope', scope, 'xcore', '--', xcoreCmd.command, ...xcoreCmd.args]
+          : ['mcp', 'add', 'xcore', '--', xcoreCmd.command, ...xcoreCmd.args];
+      const rmArgs = id === 'claude' ? ['mcp', 'remove', '--scope', scope, 'xcore'] : ['mcp', 'remove', 'xcore'];
+      const cmdArgs = remove ? rmArgs : addArgs;
+      const line = [a.bin, ...cmdArgs].join(' ');
+      if (dryRun) {
+        xcoreMcp = { action: remove ? 'would-remove' : 'would-add', command: line };
+        mcpLines.push(`${a.name}: would run: ${line}`);
+      } else {
+        if (!remove) await run(a.bin, rmArgs).catch(() => {});
+        const res = await run(a.bin, cmdArgs);
+        xcoreMcp = { action: res.code === 0 ? (remove ? 'removed' : 'added') : 'failed', command: line };
+        mcpLines.push(
+          res.code === 0
+            ? `${a.name}: xcore MCP server ${remove ? 'removed' : 'added'} (${line}).`
+            : `${a.name}: could not ${remove ? 'remove' : 'add'} xcore MCP server${res.out ? ` (${res.out})` : ''}.`,
+        );
+      }
+    }
+    agents.push({ agent: id, name: a.name, found: true, skill: { dir, action }, xcoreMcp });
   }
+  const mcpFile = mcpJson ? await syncMcpJson({ cwd, dryRun, remove }) : null;
   const lines = [];
   const say = ownWords();
   const code = await kit.connect({ dryRun, remove, scope, run, cwd, log: (...m) => lines.push(say(m.join(' '))) });
@@ -195,29 +287,50 @@ export async function connectAgents({
     }[action];
     lines.push(
       remove
-        ? `${a.name}: ${done}. Its xsolana tools, if added, are for every project of the user: ${CMD} loot connect --agent ${entry.agent} --scope user --remove takes them out.`
+        ? `${a.name}: ${done}. Its xcore and xsolana MCP tools, if added, are for every project of the user: ${CMD} connect --scope user --remove takes them out.`
         : `${a.name}: ${done}; its xsolana tools are not added at --scope ${scope} (${CMD} loot connect --agent ${entry.agent} --scope user adds them for every project).`,
     );
   }
   const left = agents.some(a => a.skill?.action === 'left' || a.economySkill?.action === 'left');
-  return { ok: code === 0 && !left, dryRun, remove, scope, agents, solana: { code, lines }, snippet: SNIPPET };
+  const mcpOk = mcpJson && !left;
+  return {
+    ok: (code === 0 || mcpOk) && !left,
+    dryRun,
+    remove,
+    scope,
+    agents,
+    mcpLines,
+    ...(mcpFile ? { mcpJson: mcpFile } : {}),
+    solana: { code, lines },
+    snippet: SNIPPET,
+  };
 }
 
 export default {
   name: 'connect',
-  summary: "set up Claude Code and Codex with xcore's skill and the xsolana tools",
+  summary: "set up AI agents with xcore's skill, xcore MCP server, and xsolana tools",
   usage,
   run: args =>
     guard(async () => {
       const { values, positionals } = parse(
         args,
-        { 'dry-run': { type: 'boolean' }, remove: { type: 'boolean' }, scope: { type: 'string' } },
+        {
+          'dry-run': { type: 'boolean' },
+          remove: { type: 'boolean' },
+          'mcp-json': { type: 'boolean' },
+          scope: { type: 'string' },
+        },
         usage,
       );
       if (positionals.length) throw new UsageError(`${tooMany(positionals)}\n\n${usage}`);
       const scope = values.scope ?? 'project';
       if (!SCOPES.includes(scope)) throw new UsageError(`--scope is project or user\n\n${usage}`);
-      const r = await connectAgents({ dryRun: !!values['dry-run'], remove: !!values.remove, scope });
+      const r = await connectAgents({
+        dryRun: !!values['dry-run'],
+        remove: !!values.remove,
+        mcpJson: !!values['mcp-json'],
+        scope,
+      });
       if (values.json) {
         printJson(r);
         return r.ok ? 0 : 1;
@@ -244,18 +357,31 @@ export default {
               : `${a.name}: the ${SKILL} skill ${action === 'replaced' ? 'replaced' : 'copied'} at ${dir}.`,
         );
       }
+      for (const line of r.mcpLines ?? []) console.log(line);
+      if (r.mcpJson) {
+        const msg = {
+          written: `Wrote ${r.mcpJson.file} with MCP servers: ${r.mcpJson.servers.join(', ')}.`,
+          updated: `Updated ${r.mcpJson.file} with MCP servers: ${r.mcpJson.servers.join(', ')}.`,
+          'would-write': `Would write ${r.mcpJson.file} with MCP servers: ${r.mcpJson.servers.join(', ')}.`,
+          'would-update': `Would update ${r.mcpJson.file} with MCP servers: ${r.mcpJson.servers.join(', ')}.`,
+          removed: `Removed xcore and xsolana from ${r.mcpJson.file}.`,
+          'would-remove': `Would remove xcore and xsolana from ${r.mcpJson.file}.`,
+          none: `${r.mcpJson.file} has no xcore or xsolana MCP entry to remove.`,
+        }[r.mcpJson.action];
+        if (msg) console.log(msg);
+      }
       // (the economy tools' own dry run ends with the line this command ends with too: said once, below)
       for (const line of r.solana.lines)
         if (!/^Nothing was changed: this was a dry run\.?$/.test(line.trim())) console.log(line);
       if (r.remove) {
         if (r.dryRun) console.log('\nNothing was changed: this was a dry run.');
-        else if (r.agents.some(a => a.found))
+        else if (r.agents.some(a => a.found) || r.mcpJson)
           console.log(
             "\nIf you pasted xcore's lines into a project's AGENTS.md or CLAUDE.md, take them out there too.",
           );
         return r.ok ? 0 : 1;
       }
-      if (r.agents.some(a => a.found))
+      if (r.agents.some(a => a.found) || r.mcpJson)
         console.log(
           `\n${r.dryRun ? `Nothing was changed: this was a dry run. Without --dry-run, it would connect ${scope === 'project' ? `${process.cwd()} only` : 'every project of this user'}.` : scope === 'project' ? `Connected for ${process.cwd()} only (${CMD} connect --scope user for every project).` : 'Connected for every project of this user.'} These lines may go in a project's AGENTS.md or CLAUDE.md (${CMD} connect never writes them):\n\n${r.snippet}`,
         );

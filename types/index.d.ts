@@ -92,8 +92,8 @@ export interface PublishStatusOptions {
 export interface PublishStatus {
   signedIn: { email?: string; as?: string; [key: string]: unknown } | null;
   signIn: { state: 'signed-in' | 'signed-out' | 'expired' | 'unreadable'; [key: string]: unknown };
-  /** never: not published; started: a publish began and no version finished; public, draft or draft-over-public. */
-  link: 'never' | 'started' | 'public' | 'draft' | 'draft-over-public';
+  /** never: not published; started: a publish began and no version finished; kept: archived/unlinked; public, draft or draft-over-public. */
+  link: 'never' | 'started' | 'kept' | 'public' | 'draft' | 'draft-over-public';
   known: { projectId: string; slug: string | null; url?: string; gameUrl?: string; [key: string]: unknown } | null;
   live: Record<string, unknown> | null;
   [key: string]: unknown;

@@ -1,0 +1,28 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.XGamesFun/xcore",
+  "title": "xcore — Game Hosting & Backend (xgames.fun)",
+  "description": "Host web games on xgames.fun with built-in sign-in, cloud saves, leaderboards, SQLite D1 database, real-time multiplayer rooms, and optional Solana economies — zero backend setup.",
+  "repository": {
+    "url": "https://github.com/XGamesFun/xcore",
+    "source": "github"
+  },
+  "websiteUrl": "https://xgames.fun/xcore",
+  "version": "0.16.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "@xgamesfun/xcore",
+      "version": "0.16.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "mcp"
+        }
+      ]
+    }
+  ]
+}

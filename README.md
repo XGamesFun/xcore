@@ -1,13 +1,35 @@
-# xcore
+# xcore — Host web games with zero backend setup (CLI & MCP server)
 
 [![npm](https://img.shields.io/npm/v/@xgamesfun/xcore?label=npm)](https://www.npmjs.com/package/@xgamesfun/xcore)
+[![MCP Server](https://img.shields.io/badge/MCP-16_tools-7c3aed)](docs/COMMANDS.md#mcp)
+[![Add to Cursor](https://img.shields.io/badge/Cursor-Add_MCP-000000?logo=cursor)](https://cursor.com/en/install-mcp?name=xcore&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsIkB4Z2FtZXNmdW4veGNvcmVAMC4xNi4wIiwibWNwIl19)
+[![Add to VS Code](https://img.shields.io/badge/VS_Code-Add_MCP-007ACC?logo=visualstudiocode)](https://insiders.vscode.dev/redirect/mcp/install?name=xcore&config=%7B%22command%22%3A%22npx%22%2C%22args%22%3A%5B%22-y%22%2C%22%40xgamesfun%2Fxcore%400.16.0%22%2C%22mcp%22%5D%7D)
 [![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-Publish your browser game on [xgames.fun](https://xgames.fun). Players can open its link or play in a post on X.
-Add sign-in, saves, multiplayer or a Solana economy if your game needs them.
+Publish browser games to [xgames.fun](https://xgames.fun) from your terminal or directly from any AI coding agent via MCP — without provisioning servers, databases, OAuth apps, or WebSocket hosts. Players open your link or play right inside a post on X.
 
-Bring plain HTML, a static web build or a Godot or Unity web export. Keep your code and build tools.
+Bring plain HTML5/JS, Vite, Next.js static export, Astro, SvelteKit, Nuxt, Phaser, Three.js, PixiJS, Godot 4 Web exports, or Unity WebGL builds. Add X/Google/wallet sign-in, cloud saves, leaderboards, a persistent SQLite (D1) database, real-time multiplayer rooms, or an optional Solana economy with a single command or MCP tool call.
 [Supported frameworks and engines](docs/HOSTING.md#frameworks-and-engines)
+
+## Plug into any AI agent (MCP server & skills)
+
+xcore ships a zero-dependency stdio **Model Context Protocol (MCP)** server (`xcore mcp`) with **16 tools** (`xcore_guide`, `xcore_init`, `xcore_adopt`, `xcore_add`, `xcore_backend_custom`, `xcore_status`, `xcore_check`, `xcore_card`, `xcore_review`, `xcore_publish`, `xcore_plan`, `xcore_db`, `xcore_files`, `xcore_domain`, `xcore_embed`, `xcore_secrets`) so your AI agent can scaffold or adopt a game, add a backend, test it in Chrome, and publish it while keeping human confirmation on irreversible actions.
+
+- **Claude Code & Codex:** run `xcore connect` in your project (registers the `xcore` and `xsolana` MCP servers and installs both agent skills). In Claude Code you can also install the plugin directly: `/plugin marketplace add XGamesFun/xcore`, then `/plugin install xcore@xgamesfun`.
+- **Cursor, Windsurf, VS Code, Cline, Antigravity (`.mcp.json`):** click the Cursor / VS Code badge above, run `xcore connect --mcp-json` in your project, or paste `xcore mcp --print-config` into your MCP settings:
+
+```json
+{
+  "mcpServers": {
+    "xcore": {
+      "command": "npx",
+      "args": ["-y", "@xgamesfun/xcore@0.16.0", "mcp"]
+    }
+  }
+}
+```
+
+Add `--with-solana` (`xcore mcp --print-config --with-solana`) to include the `xsolana` Solana economy MCP server alongside `xcore`. For skill-only installs across agents: `npx skills add XGamesFun/xcore`. [MCP server reference](docs/COMMANDS.md#mcp) · [Game skill](skills/bring-your-own-game/SKILL.md)
 
 ## Install
 
@@ -17,7 +39,7 @@ Use Node 24 or newer. For browser checks, xcore uses Chrome, Edge or Chromium, o
 npm i -g @xgamesfun/xcore
 ```
 
-To run without installing, use `npx -y @xgamesfun/xcore@0.15.1 adopt .`. The unscoped npm package `xcore` is unrelated.
+To run without installing, use `npx -y @xgamesfun/xcore@0.16.0 adopt .`. The unscoped npm package `xcore` is unrelated.
 
 ## Quick start
 
@@ -135,18 +157,35 @@ Reasons and alternatives: [docs/HOSTING.md](docs/HOSTING.md#what-is-not-supporte
 
 ## With a coding agent
 
-Run `xcore connect` in your project to install the game skill and economy tools for Claude Code or Codex.
-For Cursor and other agents, use `npx skills add XGamesFun/xcore`. [Game skill](skills/bring-your-own-game/SKILL.md)
+Run `xcore connect` in your project to install the game skill, register the `xcore` MCP server, and set up the `xsolana` economy tools for Claude Code or Codex. Run `xcore connect --mcp-json` to write `.mcp.json` for Cursor, Windsurf, VS Code, Cline, and other MCP clients, or `npx skills add XGamesFun/xcore` for the skill alone. [MCP reference](docs/COMMANDS.md#mcp) · [Game skill](skills/bring-your-own-game/SKILL.md)
 
 ## FAQ
 
-**Do players need a wallet?** Players sign in with X or Google. They can link a wallet for Solana features.
+### How do I host a Vite, Next.js, or HTML5 game with a backend for free?
 
-**Does the economy use real money?** It starts on devnet with test funds. Set `"network": "mainnet"` in
-`xsolana.json` to use real funds, with the other steps in [Moving to mainnet](docs/ECONOMY.md#moving-to-mainnet).
+Run `xcore adopt .` in your game folder, add any built-in features you need (`xcore add signin`, `xcore add database`, `xcore add multiplayer`), test locally with `xcore check .` and `xcore dev .`, then sign in (`xcore login`) and run `xcore publish .`. Free accounts host up to 2 games with $1/month of included backend usage per game — no credit card, cloud account, or external database required.
 
-**Can my game launch a coin?** Once published, it can launch on Meteora or pump.fun.
-[Coin launches](docs/ECONOMY.md#a-coin-that-trades-xcore-coin)
+### How do I add multiplayer, player sign-in, or a database without managing a server?
+
+- **Sign-in, cloud saves & leaderboards:** `xcore add signin` adds `gamesfun.js` (or the Godot/Unity plugin) with built-in X, Google, and Solana wallet login — zero OAuth app setup.
+- **Persistent SQLite database:** `xcore add database` provisions a Cloudflare D1 SQLite database automatically with `GamesFun.db` document rules or SQL migrations (`server/migrations/`).
+- **Real-time multiplayer rooms:** `xcore add multiplayer` wires Durable Object WebSocket rooms (`GamesFun.rooms.join(code)`) that run locally in `xcore dev` and scale on publish.
+
+### How do I plug xcore into Claude, Cursor, Windsurf, or Codex?
+
+Run `xcore connect` for Claude Code/Codex or `xcore connect --mcp-json` to generate `.mcp.json` for Cursor, Windsurf, VS Code, Cline, and Antigravity. You can also run `xcore mcp --print-config` to copy the standard `mcpServers` JSON for Claude Desktop or any custom MCP host.
+
+### Do players need a wallet?
+
+No. Players sign in with X or Google. They only connect a wallet if your game includes optional Solana economy features.
+
+### Does the economy use real money?
+
+It starts on devnet with test funds. Set `"network": "mainnet"` in `xsolana.json` to use real funds, with the other steps in [Moving to mainnet](docs/ECONOMY.md#moving-to-mainnet).
+
+### Can my game launch a coin?
+
+Once published, it can launch on Meteora or pump.fun. [Coin launches](docs/ECONOMY.md#a-coin-that-trades-xcore-coin)
 
 ## Documentation
 

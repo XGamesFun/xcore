@@ -1,6 +1,6 @@
 // `xcore domain`: the game served on a domain of your own, like play.mygame.com (../lib/publish/site.mjs).
 import { guard, parse, printJson, UsageError, tooMany, folderArg, verbOrFolder } from '../lib/cli.mjs';
-import { resolveGame } from '../lib/games.mjs';
+import { resolveGame, typedDir } from '../lib/games.mjs';
 import { changeDomain, describeDomain, describeSite, gameSite } from '../lib/publish/site.mjs';
 import { studioOrigin } from '../lib/publish/client.mjs';
 import { staleClient } from '../lib/add.mjs';
@@ -99,7 +99,7 @@ export default {
       const stale = await staleClient(dir).catch(() => []);
       if (stale.length)
         console.log(
-          `\nThis folder's ${stale.join(', ')} is older than this xcore's: on its own domain an older copy can't tell which game it is, so sign-in fails there. Run ${CMD} add signin ${dir}, then ${CMD} publish ${dir}, so the page knows its domain.`,
+          `\nThis folder's ${stale.join(', ')} is older than this xcore's: on its own domain an older copy can't tell which game it is, so sign-in fails there. Run ${CMD} add signin ${typedDir(dir)}, then ${CMD} publish ${typedDir(dir)}, so the page knows its domain.`,
         );
       return 0;
     }, args),

@@ -5,3 +5,8 @@ package-lock.json
 tests/fixtures/
 # made from lib/client/gamesfun.js (node lib/signin-client.mjs --write); tests/signin-client.test.mjs holds it equal
 lib/client/signin-v1.js
+# local research & handoff notes (not tracked in git)
+reports/
+research_notes/
+*-HANDOFF.md
+*-SCOPE.md

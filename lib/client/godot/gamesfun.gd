@@ -195,6 +195,18 @@ func saves_guest_delete(key: String):
 	return await _run("saves.guest.delete", [key])
 
 
+## False when this browser does not keep localStorage (guest saves return code "no-storage").
+func saves_guest_kept() -> bool:
+	if _bridge == null:
+		return false
+	return bool(JavaScriptBridge.eval("Boolean(globalThis.GamesFun.saves.guest.kept())", true))
+
+
+## Remote live settings from your xgames.fun console (Live tab): {announcement, config, version, maintenance}.
+func live_get():
+	return await _run("live.get", [])
+
+
 ## opts: {"name": "...", "order": "high" | "low"}
 func scores_submit(board: String, score: float, opts := {}):
 	return await _run("scores.submit", [board, score, opts])
@@ -271,6 +283,24 @@ func loot_link():
 ## lotteries, buyTickets, claimGrant, …) with its arguments.
 func loot_call(method: String, args := []):
 	return await _run("loot.call", [method] + args)
+
+
+## Call when showing a Claim button so the play page prepares wallet handoff links once per page load.
+func wallet_needed():
+	return await _run("walletNeeded", [])
+
+
+## True when no browser wallet is present and open_wallet() can hand off to a mobile wallet app; false when a wallet is
+## present (or outside Web); null if not yet known.
+func can_open_wallet():
+	if _bridge == null:
+		return false
+	return JavaScriptBridge.eval("globalThis.GamesFun.canOpenWallet()", true)
+
+
+## Open the game inside a wallet app ("phantom", "solflare", or "browser") from a button tap.
+func open_wallet(wallet := "phantom", opts := {}):
+	return await _run("openWallet", [wallet, opts])
 
 
 ## Why the last join_room gave null.
