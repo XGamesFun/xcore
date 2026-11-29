@@ -6,7 +6,7 @@ import { named, resolveGame, shown, typedDir } from '../lib/games.mjs';
 import { deleteSecret, listSecrets, setSecret } from '../lib/publish/secrets.mjs';
 import { studioOrigin } from '../lib/publish/client.mjs';
 import { CMD, typedPath } from '../lib/command.mjs';
-import { consented } from '../lib/consent.mjs';
+import { consented, spendCode } from '../lib/consent.mjs';
 import { allowOrigin, newVoucherKey, seedAddress } from '../lib/add.mjs';
 import { economyCluster, solanaRpc } from '../lib/solana-rpc.mjs';
 import { pointGrantsAt } from '../lib/voucher-key.mjs';
@@ -217,12 +217,19 @@ export default {
       if (problem) throw new Error(problem);
       // a name the live server has already: replaced only after a yes to what it replaces (a new one is set at once)
       const { game, names } = await listSecrets(dir);
+      let replaceChange = null;
       if (names.includes(name)) {
         const key = !!values['new-key'];
-        const go = await asked({
+        replaceChange = {
           plan: { action: 'replace', origin: studioOrigin(), game, name, from: sourceOf(values) },
           // the code is for this value too, never printed (a value typed at a terminal is asked after the yes)
           bind: early,
+        };
+        const go = await asked({
+          ...replaceChange,
+          // keep the code until the value is actually sent, so a refusal (e.g. not-set while adding an RPC origin)
+          // never burns the person's one-time confirmation code
+          keep: true,
           lines: [
             `${named(dir)}'s server on xgames.fun (game ${game}) has ${name} already. This replaces its value with ${sourceOf(values)}, from the server's next request.`,
             key
@@ -277,6 +284,7 @@ export default {
         }
       }
       const r = await setSecret(dir, name, value);
+      if (replaceChange && values.yes !== undefined) spendCode(values.yes, replaceChange);
       // a voucher key: the grants the server pays point at it in the economy, so no address is copied by hand. A new
       // one's address is known; a seed brought from elsewhere (.dev.vars, a file, typed) gives its own
       const seed = !made && name === 'VOUCHER_SEED' && /^[0-9a-fA-F]{64}$/.test(value.trim()) ? value.trim() : null;

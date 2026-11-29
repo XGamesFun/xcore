@@ -92,7 +92,7 @@ export default {
           prompt: q => rl.question(q),
           log: m => console.error(m),
         });
-        if (values.json) printJson({ studio: origin, ...r });
+        if (values.json) printJson({ ok: true, studio: origin, ...r });
         else console.log(loginWords(r));
         return 0;
       } finally {

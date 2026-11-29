@@ -900,12 +900,14 @@ test("rpc: the game's own RPC at api/rpc, only loot's calls, its URL never answe
   const CORE_ID = 'CoREENxT6tW1HoK8ypY1SxRMZTcVPm7R94rH4PZNhX7d';
   const filters = [{ dataSize: 1 }];
   await refused({ jsonrpc: '2.0', id: 8, method: 'getProgramAccounts', params: ['Prog111', { filters }] }, -32602);
+  await refused({ jsonrpc: '2.0', id: 81, method: 'getProgramAccounts', params: [CORE_ID, { filters }] }, -32602);
+  const coreOwnerFilters = [{ memcmp: { offset: 1, bytes: LOOT_ID } }];
   const scan = await call(
     'POST',
-    { jsonrpc: '2.0', id: 9, method: 'getProgramAccounts', params: [CORE_ID, { filters }] },
+    { jsonrpc: '2.0', id: 9, method: 'getProgramAccounts', params: [CORE_ID, { filters: coreOwnerFilters }] },
     own,
   );
-  assert.equal(scan.status, 200, "a scan of Core (the player's NFTs) goes on");
+  assert.equal(scan.status, 200, "a scan of Core (one player's NFTs) goes on");
   // a legacy transaction: one empty signature, then a message whose instructions call `programs`
   const wire = programs => {
     const keys = [new Uint8Array(32).fill(7), ...programs.map(p => decodeBase58(p))];

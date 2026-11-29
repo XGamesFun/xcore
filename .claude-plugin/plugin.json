@@ -1,0 +1,20 @@
+{
+  "name": "xcore",
+  "version": "0.16.0",
+  "description": "Host web games on xgames.fun with built-in sign-in, cloud saves, leaderboards, SQLite database, real-time multiplayer rooms, and optional Solana economies — zero backend setup.",
+  "author": {
+    "name": "xgames.fun",
+    "url": "https://xgames.fun"
+  },
+  "homepage": "https://xgames.fun/xcore",
+  "repository": "https://github.com/XGamesFun/xcore",
+  "license": "MIT",
+  "keywords": ["game-hosting", "mcp", "multiplayer", "sqlite", "solana", "xgames.fun"],
+  "skills": "./skills/",
+  "mcpServers": {
+    "xcore": {
+      "command": "npx",
+      "args": ["-y", "@xgamesfun/xcore@0.16.0", "mcp"]
+    }
+  }
+}

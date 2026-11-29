@@ -6,11 +6,10 @@ description: Bring a web game someone already made (plain HTML/JS, or a Vite, Ne
 # Bring your own game
 
 The person already has a game. Make it fit xgames.fun's hosting with the smallest change to _their_ files; remaking it
-would throw away their work. Every command here is `@xgamesfun/xcore`: run it as `npx -y @xgamesfun/xcore@0.15.1 <command>`,
-or `xcore <command>` once installed with `npm i -g @xgamesfun/xcore` (a bare `npx xcore` finds another package on npm).
-Each command prints its findings with their fix and the command that comes next, and `<command> --help` gives its
-options and limits: they are the reference, so this file holds the method and the order, not the details. `xcore add`
-and `xcore loot add` print short next steps: add `--verbose` (or `--json`) to read every note before wiring it in.
+throws away their work. Run `@xgamesfun/xcore` as `npx -y @xgamesfun/xcore@0.16.0 <command>` or `xcore <command>` once
+installed (`npm i -g @xgamesfun/xcore`; bare `npx xcore` is another package). If the `xcore` MCP server (`xcore mcp`)
+is connected, call `xcore_*` tools directly with the same order and consent rules. Each command prints its fixes and
+next step, and `<command> --help` is the reference; `xcore add` and `xcore loot add` take `--verbose` or `--json`.
 
 The order: **adopt → fix → check → (players, data, a server) → (economy) → (review, when it pays) → preview picture →
 publish when they ask → (review --live).**
@@ -109,9 +108,9 @@ The economy is designed with the xsolana-economy skill and its `xsolana_*` tools
 `xcore loot connect` adds them), which hold the loop: guide, examples, check, simulate, save, review, and going live
 with a key file on the person's machine. Follow that skill; this one adds where the economy sits in a brought game.
 
-- `xcore loot add <folder>` says where `xsolana.json` goes (the `static` folder of a build project); run it again
-  once the economy is saved to copy the page client. Wiring it into the page and a claim button that works in X's own
-  browser: [references/economy-in-the-page.md](references/economy-in-the-page.md).
+- `xcore loot add <folder>` puts `xsolana.json` and `gf/loot/` in the game's `static` folder. Wire it via
+  `GamesFun.loot.app()` (or `GamesFun.loot` in Godot/Unity) with a claim button:
+  [references/economy-in-the-page.md](references/economy-in-the-page.md).
 - **The law, once.** The first time the checker flags a chance at a prize (`W-CHANCE-PRIZE`, or another legal flag),
   tell the person in one plain sentence that it is regulated in many places, that its legality where they and their
   players are is theirs to check, and that you are not giving legal advice. Say it again when they ask for mainnet,
@@ -148,7 +147,8 @@ key and economy against the folder (under `xcore dev`, give its address: `--live
 
 ## 6. Its preview picture (before the first publish)
 
-A shared link shows a square card built from `assets/card.jpg` (best a 960×960 JPEG). `xcore card <folder>` takes a
+A shared link shows a 1200×628 wide card (`.gamesfun/card-wide.png`) and `?card=player` shows a 960×960 square card,
+both from `assets/card.jpg` (best 960×960 JPEG). `xcore card <folder>` takes a
 picture of the game as it plays (`--tap`, `--wait <seconds>`, `--path <page?query>` for a game that needs them;
 `--from <picture>` for key art they have). Then **open the picture and look at it**: a loading screen, a blank page or a
 menu makes a poor card. Keep the subject clear of the top third (the title) and the bottom left (the button).

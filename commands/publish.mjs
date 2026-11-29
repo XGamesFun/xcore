@@ -65,6 +65,7 @@ Options:
   --no-card      publish without a preview picture: the link shows a plain card (a gradient with the title)
   --status       show this folder's link and the account it is published from; publishes nothing
   --check        run only the offline checks (files, secrets, backend origins, the server bundle); publishes nothing
+  --no-build     with --check: check the existing build output without running the build command first
   --verify       with --check: also run the publish checks on these files and remember a pass, so the next publish
                  does not run them again (the GitHub Action's check step)
   --port <n>     with --verify: the port the page check serves on (default: any free port)
@@ -121,6 +122,7 @@ export function publishCommand({
             title: { type: 'string' },
             status: { type: 'boolean' },
             check: { type: 'boolean' },
+            'no-build': { type: 'boolean' },
             verify: { type: 'boolean' },
             port: { type: 'string' },
             'no-card': { type: 'boolean' },
@@ -165,7 +167,7 @@ export function publishCommand({
         if (values.check) {
           // a brought game with a build: what is checked is what its build makes now
           const roots = pageRoots(dir);
-          if (roots.build) {
+          if (roots.build && !values['no-build']) {
             if (!values.json) console.error(`Building it (${roots.build})…`);
             const b = await runBuild(dir, { onLine: values.json ? () => {} : l => console.error(`  ${l}`) });
             if (b.code !== 0)

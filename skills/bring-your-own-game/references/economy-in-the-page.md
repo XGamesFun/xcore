@@ -5,14 +5,16 @@ itself (what it is made of, its checks, going live with a key file) is the xsola
 
 ## The page client
 
-`xcore loot add <folder>` says where `xsolana.json` goes (the `static` folder of a build project). Once the economy is
-saved there, run it again: it puts the bundled page client into `gf/loot/` beside it. That folder is a managed copy
-that `loot add` and publish bring up to date, so edits there are lost.
+`xcore loot add <folder>` puts `xsolana.json` (in the `static` folder of a build project) and copies the bundled page
+client into `gf/loot/` beside it. That folder is a managed copy that `xcore loot add` and publish bring up to date, so
+edits there are lost.
 
-- A web page wires it as xcore's [docs/CLIENT.md](../../../docs/CLIENT.md), "A web page, by hand", shows: a run-time import with a page-relative URL,
-  `solanaApp` with `rpcUrl: PAGE_RPC`.
-- A Godot or Unity game, or any page with `gamesfun.js`, uses `GamesFun.loot` (`loot_ready` / `loot_connect` /
-  `loot_call` in Godot, `LootReady` / `LootConnect` / `LootCall` in Unity).
+- A web page with `gamesfun.js` wires it with `GamesFun.loot.app()` (or `GamesFun.loot` calls: `ready`, `connect`,
+  `call`, `link`) — zero manual RPC or spec plumbing needed.
+- A Godot or Unity game uses `GamesFun.loot` (`loot_ready` / `loot_connect` / `loot_call` in Godot,
+  `LootReady` / `LootConnect` / `LootCall` in Unity).
+- Only if a page does not load `gamesfun.js`, wire it by hand as [docs/CLIENT.md](../../../docs/CLIENT.md), "A web page, by hand",
+  shows: a run-time import with a page-relative URL, `solanaApp` with `rpcUrl: PAGE_RPC`.
 - A browser with no wallet is told so, with the game still playable.
 - `xcore dev <folder>` runs the page and `server/` against devnet. The economy's calls answer only once it is live
   there; devnet's test SOL means an economy put live to try it can be put live again later.

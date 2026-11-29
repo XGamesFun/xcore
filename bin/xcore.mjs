@@ -100,7 +100,6 @@ export const KIT_COMMANDS = new Set([
   'create',
   'doctor',
   'examples',
-  'mcp',
   'meshy',
   'play',
   'promises',

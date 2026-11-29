@@ -2,6 +2,24 @@
 
 All notable changes to `@xgamesfun/xcore` (the `xcore` command), newest first. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 0.16.0 — 2026-11-29
+
+**Added**
+
+- **Built-in stdio MCP server (`xcore mcp`)**: zero new dependencies, exposing 16 `xcore_*` tools (`xcore_guide`, `xcore_init`, `xcore_adopt`, `xcore_add`, `xcore_backend_custom`, `xcore_status`, `xcore_check`, `xcore_card`, `xcore_review`, `xcore_publish`, `xcore_plan`, `xcore_db`, `xcore_files`, `xcore_domain`, `xcore_embed`, `xcore_secrets`) with strict schema validation and two-step human confirmation on irreversible actions. Includes `xcore mcp --print-config [--with-solana]` and `xcore mcp --tools [--json]`.
+- **Universal AI agent setup (`xcore connect`)**: registers the `xcore` MCP server alongside `xsolana` in Claude Code (and Codex at `--scope user`), and adds `--mcp-json` to write/merge `.mcp.json` for Cursor, Windsurf, VS Code, Cline, and Antigravity.
+- **Distribution manifests**: added `server.json` (Official MCP Registry), `glama.json`, `.claude-plugin/plugin.json` + `.claude-plugin/marketplace.json`, `mcpName` in `package.json`, and one-click Cursor/VS Code install badges in `README.md`.
+- **Godot 4 & Unity WebGL client parity**: added `live_get` / `LiveGet`, `saves_guest_kept` / `SavesGuestKept`, `Fullscreen` (Unity), and `wallet_needed` / `can_open_wallet` / `open_wallet` (`WalletNeeded` / `CanOpenWallet` / `OpenWallet`).
+- **`xcore publish --check --no-build`**: inspect existing build output offline without re-running the build command.
+
+**Fixed**
+
+- **D1 stock & `gf-docs.js` Workers isolation**: replaced module-global `env.DB` / `ready` promise caching with per-request `createData` + `WeakSet` tracking and retryable `prepare()` after transient failures.
+- **`server/rpc.js` hardening**: enforced owner/authority `memcmp` offset filtering on `getProgramAccounts` for Metaplex Core and AddressLookupTable, validated `simulateTransaction` transaction programs, added opt-in `RPC.signedIn` player auth, and scrubbed `XSOLANA_RPC_URL` from JSON error bodies as well as text errors.
+- **`adopt` root `/api/` detection**: flags root-relative `fetch('/api/...')` when `server/` exists (which breaks under `xcore dev` and Studio preview) while exempting `HOST_PATHS` (`/platform/v1/`, `/loot/v1/`, etc.).
+- **`secret set` confirmation code retention**: passing `--yes <code>` when an RPC origin is newly added to `backend.json` (`not-set`) no longer burns the confirmation code before `setSecret` runs.
+- **Reliability & hygiene**: scan `.gltf` JSON files for secrets (not treated as binary); fix stale `backend connect` hint to `backend use custom`; validate `db export` download URL protocol; create `.gamesfun/.gitignore` before writing `.gamesfun/card-wide.png`; preserve multiple `Set-Cookie` headers in `xcore dev`; add Windows `EPERM/EBUSY` rename fallbacks in `consent.mjs`, `login-reach.mjs`, and `dev/files.mjs`; treat `404` as missing in `liveFile`; guard `NaN`/`Infinity` in Unity `ScoresSubmit`; add `ok: true` to `login --json`; reject extra folder args with `plan --all`; document `'kept'` in `PublishStatus['link']`.
+
 ## 0.15.1 — 2026-11-29
 
 - Aligned `lib/play-policy.mjs` `connectOrigin` hostname validation (`/^[a-z0-9.-]+$/`) and restricted `Cross-Origin-Resource-Policy: cross-origin` to isolated HTML responses to match production edge policy.
